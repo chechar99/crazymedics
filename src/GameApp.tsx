@@ -2,11 +2,14 @@ import { useEffect, useMemo, useReducer, useState, type CSSProperties } from 're
 import {
   Activity,
   Ambulance,
+  ArrowLeft,
+  ArrowRight,
   Banknote,
   Bolt,
   CirclePause,
   CirclePlay,
   Clock3,
+  HelpCircle,
   HeartPulse,
   RotateCcw,
   ShieldAlert,
@@ -101,6 +104,49 @@ const EVENT_TEMPLATES = [
     cost: 100,
     expires: 18,
     penalty: 12,
+  },
+]
+
+const TUTORIAL_STEPS = [
+  {
+    icon: '🚑',
+    kicker: 'PASO 1 · PRIORIZA',
+    title: 'Lee la cola de emergencias',
+    description:
+      'Cada paciente tiene una gravedad, una sala y un tiempo límite. Atiende primero los casos críticos en rojo, pero no dejes vencer los casos sencillos.',
+    tip: 'Elige una tarjeta de la izquierda o toca directamente una sala del hospital 3D.',
+  },
+  {
+    icon: '🧑‍⚕️',
+    kicker: 'PASO 2 · FORMA EL EQUIPO',
+    title: 'Asigna las especialidades',
+    description:
+      'Selecciona personal libre en el panel derecho. Cada caso necesita una combinación concreta de médicos, enfermería, cirugía o técnicos.',
+    tip: 'El botón Auto forma un equipo válido si hay personal disponible.',
+  },
+  {
+    icon: '💓',
+    kicker: 'PASO 3 · ACTÚA',
+    title: 'Inicia el tratamiento',
+    description:
+      'Cuando todos los requisitos estén en verde, pulsa Atender. El equipo caminará hasta la sala y quedará ocupado hasta terminar.',
+    tip: 'Los casos complejos dan más puntos, pero bloquean más recursos y durante más tiempo.',
+  },
+  {
+    icon: '⚡',
+    kicker: 'PASO 4 · MANEJA EL CAOS',
+    title: 'Resuelve eventos del hospital',
+    description:
+      'Fallas eléctricas, ascensores y visitantes inoportunos aparecerán durante el turno. Resolverlos cuesta dinero; ignorarlos cuesta reputación.',
+    tip: 'Mantén una reserva de caja y no gastes todos tus recursos en un solo paciente.',
+  },
+  {
+    icon: '🏆',
+    kicker: 'OBJETIVO · SOBREVIVE',
+    title: 'Protege la reputación',
+    description:
+      'Estabiliza pacientes consecutivos para aumentar el combo y la puntuación. El turno termina al llegar a cero el reloj o la reputación.',
+    tip: 'Puedes rotar el hospital arrastrando y acercarte con la rueda del ratón.',
   },
 ]
 
@@ -335,6 +381,9 @@ function GameApp() {
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(game.cases[0]?.id ?? null)
   const [selectedRoom, setSelectedRoom] = useState<RoomId | null>(null)
   const [soundOn, setSoundOn] = useState(true)
+  const [tutorialOpen, setTutorialOpen] = useState(false)
+  const [tutorialStep, setTutorialStep] = useState(0)
+  const [tutorialPausedGame, setTutorialPausedGame] = useState(false)
 
   const selectedCase = game.cases.find((item) => item.id === selectedCaseId) ?? null
   const visibleCases = useMemo(
@@ -359,6 +408,20 @@ function GameApp() {
     dispatch({ type: 'START' })
     setSelectedRoom(null)
     setSelectedCaseId(null)
+  }
+
+  const openTutorial = () => {
+    const shouldPause = game.mode === 'playing'
+    if (shouldPause) dispatch({ type: 'TOGGLE_PAUSE' })
+    setTutorialPausedGame(shouldPause)
+    setTutorialStep(0)
+    setTutorialOpen(true)
+  }
+
+  const closeTutorial = () => {
+    if (tutorialPausedGame) dispatch({ type: 'TOGGLE_PAUSE' })
+    setTutorialPausedGame(false)
+    setTutorialOpen(false)
   }
 
   return (
@@ -413,6 +476,16 @@ function GameApp() {
           </div>
 
           <div className="header-actions">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={openTutorial}
+              aria-label="Abrir tutorial"
+              title="Cómo jugar"
+            >
+              <HelpCircle />
+            </Button>
             <Button
               type="button"
               variant="ghost"
@@ -659,6 +732,9 @@ function GameApp() {
                   <Button type="button" size="lg" className="start-button" onClick={startGame}>
                     <CirclePlay /> EMPEZAR EL TURNO
                   </Button>
+                  <Button type="button" variant="ghost" className="tutorial-link" onClick={openTutorial}>
+                    <HelpCircle /> Ver tutorial completo
+                  </Button>
                   <small className="intro-hint">Arrastra para rotar · rueda para acercar · toca las salas</small>
                 </>
               ) : (
@@ -693,6 +769,54 @@ function GameApp() {
               <Button type="button" onClick={() => dispatch({ type: 'TOGGLE_PAUSE' })}>
                 <CirclePlay /> Continuar
               </Button>
+            </div>
+          </section>
+        )}
+
+        {tutorialOpen && (
+          <section className="tutorial-overlay" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+            <div className="tutorial-card glass-panel">
+              <div className="tutorial-progress" aria-label={`Paso ${tutorialStep + 1} de ${TUTORIAL_STEPS.length}`}>
+                {TUTORIAL_STEPS.map((step, index) => (
+                  <span key={step.title} className={index <= tutorialStep ? 'active' : ''} />
+                ))}
+              </div>
+              <button type="button" className="tutorial-close" onClick={closeTutorial} aria-label="Cerrar tutorial">
+                ×
+              </button>
+              <div className="tutorial-visual" aria-hidden="true">
+                <span>{TUTORIAL_STEPS[tutorialStep].icon}</span>
+                <i>{tutorialStep + 1}</i>
+              </div>
+              <div className="eyebrow">{TUTORIAL_STEPS[tutorialStep].kicker}</div>
+              <h2 id="tutorial-title">{TUTORIAL_STEPS[tutorialStep].title}</h2>
+              <p>{TUTORIAL_STEPS[tutorialStep].description}</p>
+              <div className="tutorial-tip">
+                <Sparkles size={16} />
+                <span>{TUTORIAL_STEPS[tutorialStep].tip}</span>
+              </div>
+              <div className="tutorial-actions">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={tutorialStep === 0}
+                  onClick={() => setTutorialStep((step) => Math.max(0, step - 1))}
+                >
+                  <ArrowLeft /> Anterior
+                </Button>
+                {tutorialStep < TUTORIAL_STEPS.length - 1 ? (
+                  <Button
+                    type="button"
+                    onClick={() => setTutorialStep((step) => Math.min(TUTORIAL_STEPS.length - 1, step + 1))}
+                  >
+                    Siguiente <ArrowRight />
+                  </Button>
+                ) : (
+                  <Button type="button" className="treat-button" onClick={closeTutorial}>
+                    <HeartPulse /> ¡Entendido!
+                  </Button>
+                )}
+              </div>
             </div>
           </section>
         )}
