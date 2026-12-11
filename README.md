@@ -2,7 +2,11 @@
 
 Crazy Medics es un juego 3D de gestión hospitalaria para un jugador. Durante una guardia de 150 segundos debes clasificar emergencias, formar equipos con las especialidades correctas, iniciar tratamientos y resolver eventos inesperados sin perder la reputación del hospital.
 
+**Jugar online:** [chechar99.github.io/crazymedics](https://chechar99.github.io/crazymedics/)
+
 ## Cómo jugar
+
+El juego incluye un tutorial interactivo de cinco pasos. Puedes abrirlo desde la pantalla inicial o con el botón `?` durante la partida.
 
 1. Selecciona una emergencia en la cola o toca su sala en el hospital 3D.
 2. Asigna médicos, enfermería, cirugía o técnicos según los requisitos del caso.
@@ -34,6 +38,10 @@ npm run preview
 - Three.js mediante React Three Fiber y Drei
 - Tailwind CSS y componentes shadcn/ui
 - Lucide para iconografía
+
+## Publicación
+
+Cada cambio en `main` ejecuta el workflow de GitHub Pages: instala las dependencias, genera `dist` y publica el juego. La configuración de Vite utiliza `/crazymedics/` como ruta base únicamente durante el build de producción.
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
